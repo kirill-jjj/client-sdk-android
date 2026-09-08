@@ -509,6 +509,9 @@ internal constructor(
                     disableRed = !options.red
                     addAllAudioFeatures(options.getFeaturesList())
                     source = options.source?.toProto() ?: LivekitModels.TrackSource.MICROPHONE
+                    if (track.isStereoCaptureConfigured()) {
+                        stereo = true
+                    }
                 },
                 encodings = encodings,
                 publishListener = publishListener,

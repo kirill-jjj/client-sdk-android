@@ -24,6 +24,7 @@ import io.livekit.android.audio.NoAudioRecordPrewarmer
 import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.LocalAudioTrackOptions
 import io.livekit.android.test.MockE2ETest
+import io.livekit.android.test.mock.MockAudioDeviceModule
 import io.livekit.android.test.mock.MockAudioProcessingController
 import io.livekit.android.test.mock.MockAudioStreamTrack
 import io.livekit.android.test.mock.MockRTCThreadToken
@@ -32,6 +33,7 @@ import io.livekit.android.webrtc.peerconnection.RTCThreadToken
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import livekit.org.webrtc.AudioTrack
+import livekit.org.webrtc.audio.AudioDeviceModule
 
 @OptIn(ExperimentalCoroutinesApi::class)
 fun MockE2ETest.createMockLocalAudioTrack(
@@ -43,6 +45,7 @@ fun MockE2ETest.createMockLocalAudioTrack(
     audioRecordSamplesDispatcher: AudioRecordSamplesDispatcher = AudioRecordSamplesDispatcher(),
     audioBufferCallbackDispatcher: AudioBufferCallbackDispatcher = AudioBufferCallbackDispatcher(),
     audioRecordPrewarmer: AudioRecordPrewarmer = NoAudioRecordPrewarmer(),
+    audioDeviceModule: AudioDeviceModule = MockAudioDeviceModule(),
     rtcThreadToken: RTCThreadToken = MockRTCThreadToken(),
 
 ): LocalAudioTrack {
@@ -55,6 +58,7 @@ fun MockE2ETest.createMockLocalAudioTrack(
         audioRecordSamplesDispatcher = audioRecordSamplesDispatcher,
         audioBufferCallbackDispatcher = audioBufferCallbackDispatcher,
         audioRecordPrewarmer = audioRecordPrewarmer,
+        audioDeviceModule = audioDeviceModule,
         rtcThreadToken = rtcThreadToken,
     )
 }

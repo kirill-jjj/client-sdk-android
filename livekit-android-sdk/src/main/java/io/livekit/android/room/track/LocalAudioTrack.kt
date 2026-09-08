@@ -73,6 +73,7 @@ constructor(
     @Named(InjectionNames.LOCAL_AUDIO_BUFFER_CALLBACK_DISPATCHER)
     private val audioBufferCallbackDispatcher: AudioBufferCallbackDispatcher,
     private val audioRecordPrewarmer: AudioRecordPrewarmer,
+    private val audioDeviceModule: AudioDeviceModule,
     rtcThreadToken: RTCThreadToken,
 ) : AudioTrack(name, mediaTrack, rtcThreadToken) {
     /**
@@ -204,8 +205,31 @@ constructor(
         if (options.autoGainControl) {
             features.add(AudioTrackFeature.TF_AUTO_GAIN_CONTROL)
         }
-        // TODO: Handle getting other info from JavaAudioDeviceModule
+        if (isStereoCaptureConfigured()) {
+            features.add(AudioTrackFeature.TF_STEREO)
+        }
         return features
+    }
+
+    /**
+     * Returns whether the underlying audio device module is configured to capture stereo.
+     *
+     * The single source of truth for stereo capture: it drives both the
+     * [AudioTrackFeature.TF_STEREO] feature and the `stereo` field of the
+     * AddTrack request, so the two can never disagree.
+     *
+     * Once the webrtc-sdk dependency exposes `JavaAudioDeviceModule.useStereoInput()`,
+     * this should read the flag directly from [audioDeviceModule]
+     * (see webrtc-sdk/webrtc#293 and #294).
+     * Until then, no stereo feature is ever reported, matching the module's
+     * default mono configuration.
+     */
+    internal fun isStereoCaptureConfigured(): Boolean {
+        val javaAudioDeviceModule = audioDeviceModule as? JavaAudioDeviceModule
+            ?: return false
+        // TODO: Replace with `javaAudioDeviceModule.useStereoInput()` once
+        // available in the webrtc-sdk dependency (webrtc-sdk/webrtc#293/#294).
+        return false
     }
 
     override fun dispose() {
