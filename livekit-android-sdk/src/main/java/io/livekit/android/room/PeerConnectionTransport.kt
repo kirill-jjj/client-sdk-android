@@ -829,6 +829,22 @@ private fun computeTrackStartBitrate(trackBr: TrackBitrateInfo, connectionSetupT
     }
 }
 
+@VisibleForTesting
+fun ensureAudioStereo(media: MediaDescription) {
+    val opusPayloads = media.getRtps()
+        .filter { (_, rtp) -> "opus".equals(rtp.codec, ignoreCase = true) }
+        .map { (_, rtp) -> rtp.payload }
+        .toSet()
+    if (opusPayloads.isEmpty()) return
+
+    for ((attribute, fmtp) in media.getFmtps()) {
+        if (fmtp.payload !in opusPayloads) continue
+        val config = fmtp.config
+        if (config.contains("stereo=")) continue
+        attribute.value = "${fmtp.payload} $config;stereo=1;sprop-stereo=1"
+    }
+}
+
 internal fun isSVCCodec(codec: String?): Boolean {
     return codec != null &&
         ("av1".equals(codec, ignoreCase = true) ||

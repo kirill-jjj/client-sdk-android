@@ -16,6 +16,8 @@
 
 package io.livekit.android.room
 
+import android.javax.sdp.MediaDescription
+import android.javax.sdp.SdpFactory
 import android.os.SystemClock
 import androidx.annotation.CheckResult
 import androidx.annotation.VisibleForTesting

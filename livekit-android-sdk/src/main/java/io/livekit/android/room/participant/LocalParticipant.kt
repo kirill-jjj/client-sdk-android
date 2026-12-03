@@ -1820,6 +1820,11 @@ abstract class BaseAudioTrackPublishOptions {
      * connection time.
      */
     abstract val preconnect: Boolean
+
+    /**
+     * Whether to enable stereo audio encoding/decoding.
+     */
+    abstract val stereo: Boolean
 }
 
 enum class AudioPresets(
@@ -1842,6 +1847,7 @@ data class AudioTrackPublishDefaults(
     override val dtx: Boolean = true,
     override val red: Boolean = true,
     override val preconnect: Boolean = false,
+    override val stereo: Boolean = false,
 ) : BaseAudioTrackPublishOptions()
 
 /**
@@ -1855,6 +1861,7 @@ data class AudioTrackPublishOptions(
     override val source: Track.Source? = null,
     override val stream: String? = null,
     override val preconnect: Boolean = false,
+    override val stereo: Boolean = false,
 ) : BaseAudioTrackPublishOptions(), TrackPublishOptions {
     constructor(
         name: String? = null,
@@ -1866,6 +1873,7 @@ data class AudioTrackPublishOptions(
         audioBitrate = base.audioBitrate,
         dtx = base.dtx,
         red = base.red,
+        stereo = base.stereo,
         source = source,
         stream = stream,
     )
@@ -1877,6 +1885,9 @@ data class AudioTrackPublishOptions(
         }
         if (preconnect) {
             features.add(AudioTrackFeature.TF_PRECONNECT_BUFFER)
+        }
+        if (stereo) {
+            features.add(AudioTrackFeature.TF_STEREO)
         }
         return features
     }
