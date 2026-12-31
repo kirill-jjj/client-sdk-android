@@ -37,6 +37,7 @@ import io.livekit.android.webrtc.SdpFmtp
 import io.livekit.android.webrtc.getExts
 import io.livekit.android.webrtc.getFmtps
 import io.livekit.android.webrtc.ensureStereoFmtpParam
+import io.livekit.android.webrtc.ensureSpropStereoFmtpParam
 import io.livekit.android.webrtc.ensureStereoOpus
 import io.livekit.android.webrtc.findOpusPayloadType
 import io.livekit.android.webrtc.getMsid
@@ -88,6 +89,7 @@ constructor(
     private val sdpFactory: SdpFactory,
     private val rtcThreadToken: RTCThreadToken,
     @Assisted private val singlePeerConnection: Boolean = false,
+    @Assisted("stereoInputEnabled") private val stereoInputEnabled: Boolean = false,
 ) {
     private val coroutineScope = CoroutineScope(ioDispatcher + SupervisorJob())
 
@@ -396,6 +398,11 @@ constructor(
                         ensureStereoFmtpParam(mediaDesc, payloadType)
                     }
                 }
+                if (stereoInputEnabled) {
+                    findOpusPayloadType(mediaDesc)?.let { payloadType ->
+                        ensureSpropStereoFmtpParam(mediaDesc, payloadType)
+                    }
+                }
             } else if (mediaDesc.media.mediaType == "video") {
                 ensureVideoDDExtensionForSVC(mediaDesc)
                 ensureCodecBitrates(
@@ -620,6 +627,7 @@ constructor(
             pcObserver: PeerConnection.Observer,
             listener: Listener?,
             singlePeerConnection: Boolean = false,
+            @Assisted("stereoInputEnabled") stereoInputEnabled: Boolean = false,
         ): PeerConnectionTransport
     }
 }
