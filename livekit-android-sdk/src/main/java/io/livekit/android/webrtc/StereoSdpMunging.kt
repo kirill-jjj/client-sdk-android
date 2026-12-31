@@ -162,3 +162,30 @@ internal fun ensureStereoFmtpParam(mediaDesc: MediaDescription, payloadType: Lon
         )
     }
 }
+
+
+internal fun ensureSpropStereoFmtpParam(mediaDesc: MediaDescription, payloadType: Long) {
+    var fmtpFound = false
+    for ((attribute, fmtp) in mediaDesc.getFmtps()) {
+        if (fmtp.payload != payloadType) {
+            continue
+        }
+        fmtpFound = true
+        val params = fmtp.config.split(";").map { it.trim() }
+        if (params.any { it.equals(SPROP_STEREO_FMTP_PARAM, ignoreCase = true) }) {
+            return
+        }
+        try {
+            val updated = params + SPROP_STEREO_FMTP_PARAM
+            attribute.setValue("${fmtp.payload} ${updated.joinToString(";")}")
+        } catch (_: SdpException) {
+            LKLog.w { "stereo munging: failed to update opus fmtp line" }
+        }
+        break
+    }
+    if (!fmtpFound) {
+        mediaDesc.addAttribute(
+            SdpFmtp(payloadType, SPROP_STEREO_FMTP_PARAM).toAttributeField(),
+        )
+    }
+}

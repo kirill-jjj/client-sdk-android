@@ -40,6 +40,8 @@ import io.livekit.android.room.network.ReconnectPolicy
 import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.participant.ParticipantTrackPermission
 import io.livekit.android.room.track.TrackException
+import livekit.org.webrtc.audio.AudioDeviceModule
+import livekit.org.webrtc.audio.JavaAudioDeviceModule
 import io.livekit.android.room.util.MediaConstraintKeys
 import io.livekit.android.room.util.waitUntilConnected
 import io.livekit.android.util.CloseableCoroutineScope
@@ -125,8 +127,28 @@ internal constructor(
     private val dataPacketCryptorFactory: DataPacketCryptorManager.Factory,
     private val outgoingDataTrackManager: OutgoingDataTrackManager,
     private val incomingDataTrackManager: IncomingDataTrackManager,
+    private val audioDeviceModule: AudioDeviceModule,
 ) : SignalClient.Listener {
     internal var listener: Listener? = null
+
+    private val stereoInputEnabled: Boolean
+        get() {
+            val adm = audioDeviceModule as? JavaAudioDeviceModule ?: return false
+            return try {
+                val method = adm.javaClass.getMethod("useStereoInput")
+                method.invoke(adm) as? Boolean ?: false
+            } catch (_: NoSuchMethodException) {
+                try {
+                    val field = adm.javaClass.getDeclaredField("useStereoInput")
+                    field.isAccessible = true
+                    field.get(adm) as? Boolean ?: false
+                } catch (_: Exception) {
+                    false
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
 
     /**
      * When the current connection attempt began, taken at the top of [joinImpl]. Cleared once the
@@ -325,6 +347,7 @@ internal constructor(
                 observer,
                 observer,
                 singlePeerConnection = true,
+                stereoInputEnabled = stereoInputEnabled,
             )
             earlyPublisherObserver = observer
             earlyPublisher = publisher
@@ -435,6 +458,7 @@ internal constructor(
                     publisherObserver,
                     publisherObserver,
                     singlePeerConnection = connectOptions.singlePeerConnection,
+                    stereoInputEnabled = stereoInputEnabled,
                 )
 
                 val connectionStateListener: PeerConnectionStateListener = { newState ->
@@ -475,7 +499,7 @@ internal constructor(
                         publisherObserver,
                     )
                 } else {
-                    val subscriber = runCatching { pctFactory.create(rtcConfig, subscriberObserver, null) }
+                    val subscriber = runCatching { pctFactory.create(rtcConfig, subscriberObserver, null, stereoInputEnabled = stereoInputEnabled) }
                         .onFailure { publisher.close() }
                         .getOrThrow()
 
