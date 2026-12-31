@@ -38,6 +38,8 @@ import io.livekit.android.e2ee.DataPacketCryptorManagerImpl
 import io.livekit.android.memory.CloseableManager
 import io.livekit.android.room.datatrack.LocalDataTrackManagerFactory
 import io.livekit.android.room.datatrack.RemoteDataTrackManagerFactory
+import io.livekit.android.room.framemetadata.DefaultFrameTransformerFactory
+import io.livekit.android.room.framemetadata.FrameTransformerFactory
 import io.livekit.android.util.LKLog
 import io.livekit.android.util.LoggingLevel
 import io.livekit.android.webrtc.CustomAudioProcessingFactory
@@ -91,6 +93,10 @@ internal object RTCModule {
      * it.
      */
     private const val DEFAULT_FIELD_TRIALS = "WebRTC-IceHandshakeDtls/Enabled/"
+    private const val FLEXFEC_FIELD_TRIALS = "WebRTC-FlexFEC-03-Advertised/Enabled/WebRTC-FlexFEC-03/Enabled/"
+
+    private val fieldTrials: String
+        get() = if (LiveKit.enableFlexFec) DEFAULT_FIELD_TRIALS + FLEXFEC_FIELD_TRIALS else DEFAULT_FIELD_TRIALS
 
     /**
      * Certain classes require libwebrtc to be initialized prior to use.
@@ -122,7 +128,7 @@ internal object RTCModule {
                         PeerConnectionFactory.InitializationOptions
                             .builder(appContext)
                             .setNativeLibraryName("lkjingle_peerconnection_so")
-                            .setFieldTrials(DEFAULT_FIELD_TRIALS)
+                            .setFieldTrials(fieldTrials)
                             .setInjectableLogger(
                                 { s, severity, s2 ->
                                     if (!LiveKit.enableWebRTCLogging) {
@@ -403,6 +409,11 @@ internal object RTCModule {
     @Provides
     fun dataPacketCryptorManagerFactory(): DataPacketCryptorManager.Factory {
         return DataPacketCryptorManagerImpl.Factory
+    }
+
+    @Provides
+    internal fun frameTransformerFactory(peerConnectionFactory: PeerConnectionFactory): FrameTransformerFactory {
+        return DefaultFrameTransformerFactory(peerConnectionFactory)
     }
 
     @Provides
